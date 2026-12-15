@@ -23,11 +23,23 @@ def validate_entry(entry: str) -> None:
     assert entry == entry.strip(), "entry must not start or end with whitespace"
 
 
+def verify_output(path: str, entry: str) -> None:
+    """Read the file back and prove the bytes on disk are exactly the entry.
+
+    Catches a truncated / mis-encoded write instead of trusting the write call.
+    """
+    with open(path, "rb") as f:
+        on_disk = f.read()
+    assert on_disk == entry.encode("utf-8"), "output bytes differ from entry"
+    validate_entry(on_disk.decode("utf-8"))
+
+
 def main() -> None:
     validate_entry(ENTRY)
     os.makedirs("/output", exist_ok=True)
     with open("/output/entry.txt", "wb") as f:
         f.write(ENTRY.encode("utf-8"))
+    verify_output("/output/entry.txt", ENTRY)
     # Print the entry plus its length so a run's output is checkable at a glance.
     print(f"{ENTRY} ({len(ENTRY)} chars)")
 
